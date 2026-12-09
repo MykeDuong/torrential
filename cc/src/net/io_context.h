@@ -1,7 +1,6 @@
 #ifndef TORRENTIAL_CC_SRC_NET_IO_CONTEXT_H_
 #define TORRENTIAL_CC_SRC_NET_IO_CONTEXT_H_
 
-
 #include <condition_variable>
 #include <cstddef>
 #include <deque>
