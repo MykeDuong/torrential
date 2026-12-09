@@ -1,3 +1,5 @@
+#include "net/io_context.h"
+
 #include <array>
 #include <latch>
 #include <memory>
@@ -6,8 +8,6 @@
 #include <vector>
 
 #include <gtest/gtest.h>
-
-#include "net/io_context.h"
 
 using ::torrential::net::IoContext;
 using WorkGuard = ::torrential::net::IoContext::WorkGuard;
