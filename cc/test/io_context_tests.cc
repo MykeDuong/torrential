@@ -33,8 +33,7 @@ TEST(IoContextTests, FifoTest) {
   }
   EXPECT_EQ(context.Run(), num_handlers);
 
-  EXPECT_EQ(results.size(), num_handlers);
-
+  ASSERT_EQ(results.size(), num_handlers);
   for (int i = 0; i < num_handlers; i++) {
     EXPECT_EQ(results[i], i);
   }
@@ -53,13 +52,11 @@ TEST(IoContextTests, HandlerPostingAnotherHandler) {
   context.Post(std::move(parent_handler));
   EXPECT_EQ(context.Run(), 2);
 
-  EXPECT_EQ(results.size(), 2);
-
+  ASSERT_EQ(results.size(), 2);
   for (int i = 0; i < 2; i++) {
     EXPECT_EQ(results[i], i);
   }
 }
-
 
 TEST(IoContextTests, PostNullptr) {
   IoContext context;
@@ -116,7 +113,7 @@ TEST(IoContextTests, StopHandler) {
   context.Restart();
   EXPECT_EQ(context.Run(), num_post_stop_handlers);
 
-  EXPECT_EQ(results.size(), num_pre_stop_handlers + num_post_stop_handlers);
+  ASSERT_EQ(results.size(), num_pre_stop_handlers + num_post_stop_handlers);
   for (int i = 0; i < num_pre_stop_handlers + num_post_stop_handlers; i++) {
     EXPECT_EQ(results[i], i);
   }
@@ -125,11 +122,9 @@ TEST(IoContextTests, StopHandler) {
 TEST(IoContextTests, TwoThreads) {
   IoContext context;
 
-
   // Lock the stages
   std::latch guard_created(1);
   std::latch handler_completed(1);
-
 
   //result 
   bool result = false;
@@ -197,7 +192,6 @@ TEST(IoContextTests, HandlerCapturingMoveOnlyType) {
 
   IoContext context;
 
-
   // Run MoveHandler
   context.Post(std::move(handler));
   EXPECT_EQ(context.Run(), 1);
@@ -225,8 +219,7 @@ TEST(IoContextTests, PollWithoutWorkGuard) {
   }
   EXPECT_EQ(context.Poll(), num_handlers);
 
-  EXPECT_EQ(results.size(), num_handlers);
-
+  ASSERT_EQ(results.size(), num_handlers);
   for (int i = 0; i < num_handlers; i++) {
     EXPECT_EQ(results[i], i);
   }
@@ -252,8 +245,7 @@ TEST(IoContextTests, PollWithWorkGuard) {
   }
   EXPECT_EQ(context.Poll(), num_handlers);
 
-  EXPECT_EQ(results.size(), num_handlers);
-
+  ASSERT_EQ(results.size(), num_handlers);
   for (int i = 0; i < num_handlers; i++) {
     EXPECT_EQ(results[i], i);
   }
