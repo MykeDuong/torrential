@@ -1,0 +1,8 @@
+debug
+debug/*
+
+release
+release/*
+
+compile_commands.json
+
