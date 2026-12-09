@@ -1,6 +1,6 @@
-// IoContext helps us schedule and handle asynchronous works.
+#ifndef TORRENTIAL_CC_SRC_NET_IO_CONTEXT_H_
+#define TORRENTIAL_CC_SRC_NET_IO_CONTEXT_H_
 
-#pragma once
 
 #include <condition_variable>
 #include <cstddef>
@@ -11,6 +11,7 @@
 namespace torrential {
 namespace net {
 
+// IoContext helps us schedule and handle asynchronous works.
 class IoContext {
  public:
   using Handler = std::move_only_function<void()>;
@@ -79,3 +80,5 @@ class IoContext {
 
 }  // namespace net
 }  // namespace torrential
+
+#endif  /* TORRENTIAL_CC_SRC_NET_IO_CONTEXT_H_ */
