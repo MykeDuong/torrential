@@ -4,9 +4,7 @@ C++ BitTorrent client on top of an Asio-inspired async networking library (`src/
 
 ## Phase 1 — `net` Library (Mini-Asio on Linux)
 
-- [x] **M1 — `IoContext` v0 & `WorkGuard`** *(Done — 2026-12-09)*
-  - **Built:** CMake skeleton with `net` library target, `IoContext` (`Post`, `Run`, `Poll`, `Stop`, `Stopped`, `Restart`, count getters), move-only `WorkGuard` with idempotent `Reset()`, and unit tests.
-  - **Design notes:** Uses `std::move_only_function<void()>` (ignores `nullptr`), `std::mutex` + `std::condition_variable` (to be replaced in M2), and leaves `stopped_ == false` when `Run()` exits with no work.
+- [x] **M1 — `IoContext` v0 & `WorkGuard`**
 
 - [ ] **M2 — File Descriptors, `epoll`, and `eventfd`** *(Next)*
   - **Learn:** Linux file descriptors, `errno` -> `std::error_code`, `O_NONBLOCK` / `O_CLOEXEC`, `EINTR`, `epoll` readiness multiplexing (level- vs. edge-triggered), and `eventfd` for waking a sleeping `epoll_wait` from another thread.
@@ -24,7 +22,7 @@ C++ BitTorrent client on top of an Asio-inspired async networking library (`src/
   - **Learn:** Why TCP is a byte stream (not messages), partial reads/writes, buffer lifetime (`std::span<std::byte>`), and why `getaddrinfo()` blocks (offloading to a small worker thread that posts results back to `IoContext`).
   - **Build:** `AsyncRead` (exact *N* bytes), `AsyncReadUntil` (e.g., `\r\n\r\n`), `AsyncWrite` (full buffer), and `Resolver::AsyncResolve`.
 
-- [ ] **Checkpoint 1:** Async HTTP/1.1 `GET` client (and echo server) running purely on `net`.
+- [ ] **Checkpoint 1:** Async HTTP/1.1 `GET` client (and echo server) running on `net`.
 
 ---
 
