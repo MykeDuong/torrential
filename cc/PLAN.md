@@ -1,6 +1,4 @@
-# Torrential
-
-C++ BitTorrent client on top of an Asio-inspired async networking library (`src/net`).
+# Torrential Plan
 
 ## Phase 1 — `net` Library (Mini-Asio on Linux)
 
