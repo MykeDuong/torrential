@@ -5,8 +5,8 @@ C++ BitTorrent client on top of an Asio-inspired async networking library (`src/
 ## Phase 1 — `net` Library (Mini-Asio on Linux)
 
 - [x] **M1 — `IoContext` v0 & `WorkGuard`** *(Done — 2026-12-09)*
-  - **Built:** CMake skeleton with `net` library target, `IoContext` (`Post`, `Run`, `Poll`, `Stop`, `Stopped`, `Restart`, count getters), move-only `WorkGuard` with idempotent `Reset()`, and 10 unit tests (`src/net/io_context.h`, `src/net/io_context.cc`, `test/io_context_tests.cc`).
-  - **Design notes:** Uses `std::move_only_function<void()>` (ignores `nullptr` in `Post()`), `std::mutex` + `std::condition_variable` (to be replaced in M2), and leaves `stopped_ == false` when `Run()` exits naturally with no work.
+  - **Built:** CMake skeleton with `net` library target, `IoContext` (`Post`, `Run`, `Poll`, `Stop`, `Stopped`, `Restart`, count getters), move-only `WorkGuard` with idempotent `Reset()`, and unit tests.
+  - **Design notes:** Uses `std::move_only_function<void()>` (ignores `nullptr`), `std::mutex` + `std::condition_variable` (to be replaced in M2), and leaves `stopped_ == false` when `Run()` exits with no work.
 
 - [ ] **M2 — File Descriptors, `epoll`, and `eventfd`** *(Next)*
   - **Learn:** Linux file descriptors, `errno` -> `std::error_code`, `O_NONBLOCK` / `O_CLOEXEC`, `EINTR`, `epoll` readiness multiplexing (level- vs. edge-triggered), and `eventfd` for waking a sleeping `epoll_wait` from another thread.

@@ -24,6 +24,10 @@ IoContext::WorkGuard& IoContext::WorkGuard::operator=(
   return *this;
 }
 
+IoContext::WorkGuard::~WorkGuard() {
+  Reset();
+}
+
 void IoContext::WorkGuard::Reset() {
   if (!context_) {
     return;
@@ -33,10 +37,6 @@ void IoContext::WorkGuard::Reset() {
   if (--context->outstanding_work_ == 0) {
     context->cv_.notify_all();
   }
-}
-
-IoContext::WorkGuard::~WorkGuard() {
-  Reset();
 }
 
 void IoContext::Post(Handler handler) {
