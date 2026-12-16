@@ -1,3 +1,4 @@
+add_subdirectory(result)
 add_subdirectory(net)
 add_executable(torrential)
 

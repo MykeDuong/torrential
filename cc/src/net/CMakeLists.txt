@@ -14,3 +14,7 @@ target_sources(net
       io_context.h
       unique_fd.h
 )
+
+target_link_libraries(net PUBLIC result)
+target_link_libraries(net PRIVATE result_macros)
+target_link_libraries(net PRIVATE result_error)

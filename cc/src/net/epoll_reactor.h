@@ -3,6 +3,7 @@
 
 #include "net/io_context.h"
 #include "net/unique_fd.h"
+#include "result/result.h"
 #include <expected>
 #include <system_error>
 
@@ -12,7 +13,7 @@ namespace net {
 class EpollReactor {
  public:
 
-  static std::expected<EpollReactor, std::error_code> Create();
+  static torrential::result::Result<EpollReactor> Create();
 
   void Wake();
 
