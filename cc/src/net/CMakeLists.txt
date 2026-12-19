@@ -13,6 +13,7 @@ target_sources(net
       epoll_reactor.h
       io_context.h
       unique_fd.h
+      handler.h
 )
 
 target_link_libraries(net PUBLIC result)

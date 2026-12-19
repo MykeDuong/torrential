@@ -10,6 +10,8 @@ namespace result {
 template <typename T> using Result = std::expected<T, std::error_code>;
 using Status = Result<void>;
 
+inline constexpr Status OkStatus() noexcept { return {}; }
+
 }  // namespace result
 }  // namespace torrential
 

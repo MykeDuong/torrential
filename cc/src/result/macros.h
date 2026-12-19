@@ -2,7 +2,6 @@
 #define TORRENTIAL_CC_SRC_RESULT_MACROS_H_
 
 #include <expected>
-#include <optional>
 #include <system_error>
 #include <type_traits>
 #include <utility>
@@ -43,7 +42,7 @@
         ::std::is_same_v<decltype(torrential_return_if_error_result), \
                                   ::std::expected<void, ::std::error_code>>, \
         "TORRENTIAL_RETURN_IF_ERROR " \
-        "requires std::expected<void, std::error_code"); \
+        "requires std::expected<void, std::error_code>"); \
     if (!torrential_return_if_error_result.has_value()) { \
       return ::std::unexpected( \
           ::std::move(torrential_return_if_error_result).error()); \

@@ -4,8 +4,9 @@
 #include <condition_variable>
 #include <cstddef>
 #include <deque>
-#include <functional>
 #include <mutex>
+
+#include "net/handler.h"
 
 namespace torrential {
 namespace net {
@@ -13,7 +14,6 @@ namespace net {
 // IoContext helps us schedule and handle asynchronous works.
 class IoContext {
  public:
-  using Handler = std::move_only_function<void()>;
 
   // WorkGuard represents ongoing works and guards againsts Run() being returned.
   class WorkGuard { public:

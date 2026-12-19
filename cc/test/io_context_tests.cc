@@ -11,7 +11,7 @@
 
 using ::torrential::net::IoContext;
 using WorkGuard = ::torrential::net::IoContext::WorkGuard;
-using Handler = ::torrential::net::IoContext::Handler;
+using Handler = ::torrential::net::Handler;
 
 TEST(IoContextTests, FifoTest) {
   constexpr int num_handlers = 5;
