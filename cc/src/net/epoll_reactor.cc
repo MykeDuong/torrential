@@ -6,8 +6,8 @@
 #include <unistd.h>
 
 #include <array>
-#include <cstddef>
 #include <cerrno>
+#include <cstddef>
 #include <cstdint>
 #include <system_error>
 #include <utility>
@@ -45,6 +45,11 @@ EpollReactor::EpollReactor(UniqueFd wakeup_fd, UniqueFd epoll_fd)
   : wakeup_fd_(std::move(wakeup_fd)), epoll_fd_(std::move(epoll_fd)) {
 }
 
+EpollReactor::EpollReactor(EpollReactor&& that) noexcept
+  : wakeup_fd_(std::move(that.wakeup_fd_)),
+    epoll_fd_(std::move(that.epoll_fd_)),
+    pending_(std::exchange(that.pending_, {})) {}
+
 EpollReactor& EpollReactor::operator=(EpollReactor&& that) noexcept {
   if (this == &that) {
     return *this;
@@ -54,8 +59,8 @@ EpollReactor& EpollReactor::operator=(EpollReactor&& that) noexcept {
   wakeup_fd_.Reset();
   FlushPending();
 
-  epoll_fd_ = std::move(that.epoll_fd_);
   wakeup_fd_ = std::move(that.wakeup_fd_);
+  epoll_fd_ = std::move(that.epoll_fd_);
   pending_ = std::exchange(that.pending_, {});
   return *this;
 }
@@ -103,15 +108,15 @@ void EpollReactor::Wake() const {
   } while (n == -1 && errno == EINTR);
 }
 
-Status EpollReactor::RegisterRead(int fd, Handler handler) {
+Status EpollReactor::RegisterRead(int fd, WaitHandler handler) {
   return RegisterHandler(fd, std::move(handler), EpollDirection::kRead);
 }
 
-Status EpollReactor::RegisterWrite(int fd, Handler handler) {
+Status EpollReactor::RegisterWrite(int fd, WaitHandler handler) {
   return RegisterHandler(fd, std::move(handler), EpollDirection::kWrite);
 }
 
-Status EpollReactor::RegisterHandler(int fd, Handler handler,
+Status EpollReactor::RegisterHandler(int fd, WaitHandler handler,
                                      EpollDirection direction) {
   if (!handler) {
     return CreateError(std::errc::invalid_argument);
@@ -146,11 +151,7 @@ Status EpollReactor::RegisterHandler(int fd, Handler handler,
   ev.events = EPOLLIN | EPOLLOUT;
   ev.data.fd = fd;
   if (::epoll_ctl(epoll_fd_.Get(), EPOLL_CTL_MOD, fd, &ev) == -1) {
-    int err = errno;
-    if (err == EBADF || err == ENOENT || err == EPERM) {
-      ErasePending(it);
-    }
-    return CreateErrnoError(err);
+    return CreateErrnoError();
   }
   if (direction == EpollDirection::kRead) {
     it->second.read_handler = std::move(handler);
@@ -170,7 +171,7 @@ void EpollReactor::Remove(int fd) {
   ErasePending(it);
 }
 
-Result<std::vector<Handler>> EpollReactor::Wait(int timeout_ms) {
+Result<std::vector<ReadyEvent>> EpollReactor::Wait(int timeout_ms) {
   std::array<::epoll_event, kMaxEventsPerWait> events;
 
   int epoll_result = ::epoll_wait(epoll_fd_.Get(), events.data(),
@@ -185,11 +186,10 @@ Result<std::vector<Handler>> EpollReactor::Wait(int timeout_ms) {
     return {};
   }
 
-  std::vector<Handler> ready_handlers;
-  std::vector<FdState> dropped;
+  std::vector<ReadyEvent> ready_events;
   // small optimization to lazy reserve only when it's not just a wakeup.
   // Avoid heap allocation in a wakeup-only call.
-  bool reserve_ready_handlers = false;
+  bool reserve_ready_events = false;
   for (int i = 0; i < epoll_result; i++) {
     ::epoll_event& event = events[i];
     int fd = event.data.fd;
@@ -209,21 +209,21 @@ Result<std::vector<Handler>> EpollReactor::Wait(int timeout_ms) {
     }
 
     bool handlers_extracted = false;
-    if (!reserve_ready_handlers) {
-      ready_handlers.reserve(static_cast<std::size_t>(epoll_result) * 2);
-      reserve_ready_handlers = true;
+    if (!reserve_ready_events) {
+      ready_events.reserve(static_cast<std::size_t>(epoll_result) * 2);
+      reserve_ready_events = true;
     }
 
     if (it->second.read_handler
         && (event.events & (EPOLLIN | kErrorOrHangUpMask)) != 0) {
-      ready_handlers.emplace_back(
+      ready_events.emplace_back(
           std::exchange(it->second.read_handler, nullptr));
       handlers_extracted = true;
     }
 
     if (it->second.write_handler
         && (event.events & (EPOLLOUT | kErrorOrHangUpMask)) != 0) {
-      ready_handlers.emplace_back(
+      ready_events.emplace_back(
           std::exchange(it->second.write_handler, nullptr));
       handlers_extracted = true;
     }
@@ -238,29 +238,29 @@ Result<std::vector<Handler>> EpollReactor::Wait(int timeout_ms) {
       pending_.erase(it);
     } else if (handlers_extracted) {
       if (::epoll_ctl(epoll_fd_.Get(), EPOLL_CTL_MOD, fd, &remaining) == -1) {
-        if (errno == EBADF || errno == ENOENT || errno == EPERM) {
-          // EBADF / ENOENT then kernel doesn't have the fd
-          // -> no need for EPOLL_CTL_DEL
-          // Drop handlers outside to avoid re-registration of fd
-          dropped.emplace_back(std::move(it->second));
-          pending_.erase(it);
-        } else {  // unlikely
+        int err = errno;
+        // EBADF / ENOENT then kernel doesn't have the fd / repurposed
+        // -> no need for EPOLL_CTL_DEL
+        if (err != EBADF && err != ENOENT && err != EPERM) {  // unlikely
           // Default action to delete
           ::epoll_ctl(epoll_fd_.Get(), EPOLL_CTL_DEL, fd, nullptr);
-          FdState state = std::move(it->second);
-          if (state.read_handler) {
-            ready_handlers.emplace_back(std::move(state.read_handler));
-          }
-          if (state.write_handler) {
-            ready_handlers.emplace_back(std::move(state.write_handler));
-          }
-          // Handlers already moved, no need to move anymore
-          pending_.erase(it);
         }
+        if (it->second.read_handler) {
+          ready_events.emplace_back(
+              std::exchange(it->second.read_handler, nullptr),
+              CreateErrnoError(err));
+        }
+        if (it->second.write_handler) {
+          ready_events.emplace_back(
+              std::exchange(it->second.write_handler, nullptr),
+              CreateErrnoError(err));
+        }
+        // Handlers already moved, no need to move anymore
+        pending_.erase(it);
       }
     }
   }
-  return ready_handlers;
+  return ready_events;
 }
 
 void EpollReactor::ErasePending(
